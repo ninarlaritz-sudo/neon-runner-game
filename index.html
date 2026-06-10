@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Neon Reaction Runner</title>
+<style>
+    body {
+        margin: 0;
+        background: black;
+        overflow: hidden;
+        font-family: Arial;
+        color: white;
+        text-align: center;
+    }
+    canvas {
+        display: block;
+        margin: 0 auto;
+        background: radial-gradient(circle, #111, #000);
+    }
+    #ui {
+        position: absolute;
+        width: 100%;
+        top: 10px;
+        font-size: 20px;
+    }
+</style>
+</head>
+<body>
+
+<div id="ui">Score: 0</div>
+<canvas id="game"></canvas>
+
+<script>
+const canvas = document.getElementById("game");
+const ctx = canvas.getContext("2d");
+
+canvas.width = window.innerWidth;
+canvas.height = window.innerHeight;
+
+let player = {
+    x: canvas.width / 2,
+    y: canvas.height - 80,
+    size: 20,
+    speed: 10
+};
+
+let obstacles = [];
+let score = 0;
+let gameOver = false;
+let speed = 3;
+
+function spawnObstacle() {
+    let x = Math.random() * canvas.width;
+    obstacles.push({ x: x, y: -20, size: 20 });
+}
+
+setInterval(spawnObstacle, 800);
+
+document.addEventListener("keydown", (e) => {
+    if (gameOver && e.key === "r") {
+        location.reload();
+    }
+    if (!gameOver) {
+        if (e.key === "ArrowLeft" || e.key === "a") player.x -= player.speed;
+        if (e.key === "ArrowRight" || e.key === "d") player.x += player.speed;
+    }
+});
+
+function update() {
+    if (gameOver) return;
+
+    score += 1;
+    document.getElementById("ui").innerText = "Score: " + score;
+
+    speed += 0.002;
+
+    obstacles.forEach(o => {
+        o.y += speed;
+
+        // collision
+        if (
+            o.x < player.x + player.size &&
+            o.x + o.size > player.x &&
+            o.y < player.y + player.size &&
+            o.y + o.size > player.y
+        ) {
+            gameOver = true;
+        }
+    });
+
+    obstacles = obstacles.filter(o => o.y < canvas.height + 50);
+}
+
+function draw() {
+    ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+    // glow player
+    ctx.fillStyle = "#00ffff";
+    ctx.shadowBlur = 20;
+    ctx.shadowColor = "#00ffff";
+    ctx.fillRect(player.x, player.y, player.size, player.size);
+
+    // obstacles
+    ctx.fillStyle = "#ff0066";
+    ctx.shadowBlur = 15;
+    ctx.shadowColor = "#ff0066";
+
+    obstacles.forEach(o => {
+        ctx.fillRect(o.x, o.y, o.size, o.size);
+    });
+
+    if (gameOver) {
+        ctx.shadowBlur = 0;
+        ctx.fillStyle = "white";
+        ctx.font = "40px Arial";
+        ctx.fillText("GAME OVER", canvas.width / 2 - 120, canvas.height / 2);
+        ctx.font = "20px Arial";
+        ctx.fillText("Press R to restart", canvas.width / 2 - 100, canvas.height / 2 + 40);
+    }
+}
+
+function loop() {
+    update();
+    draw();
+    requestAnimationFrame(loop);
+}
+
+loop();
+</script>
+
+</body>
+</html>
